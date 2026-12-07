@@ -1,5 +1,7 @@
 # HP OmniBook Ultra 14 (8EB4): internal speakers on CachyOS 7.3
 
+**English** | [Polski](README.pl.md)
+
 Out-of-tree rebuild of three sound modules, plus one UCM file, that makes the
 four internal speakers of the HP OmniBook Ultra Laptop 14-kd0xxx work on a
 CachyOS 7.3 kernel. One script installs everything and one removes it again.
@@ -249,7 +251,7 @@ quirk.
 
 ## License
 
-The scripts and this README are under the MIT license (`LICENSE`). The files
+The scripts and the README files are under the MIT license (`LICENSE`). The files
 under `patches/` are Linux kernel patches by their respective authors,
 GPL-2.0. `ucm/sof-soundwire/tas2783.conf` derives from alsa-ucm-conf,
 BSD-3-Clause.
