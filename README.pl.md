@@ -1,10 +1,10 @@
-# HP OmniBook Ultra 14 (8EB4): wbudowane głośniki na CachyOS 7.3
+# HP OmniBook Ultra 14 (8EB4): wbudowane głośniki na CachyOS 7.3 i 7.4
 
 [English](README.md) | **Polski**
 
 Przebudowa trzech modułów dźwięku poza drzewem jądra oraz jeden plik UCM,
 dzięki którym działają cztery wbudowane głośniki laptopa HP OmniBook Ultra
-Laptop 14-kd0xxx na jądrze CachyOS 7.3. Jeden skrypt instaluje wszystko, drugi
+Laptop 14-kd0xxx na jądrze CachyOS 7.3 lub 7.4. Jeden skrypt instaluje wszystko, drugi
 wszystko usuwa. Nic nie jest podmieniane: załatane moduły trafiają do
 `/lib/modules/<jądro>/updates/`.
 
@@ -21,18 +21,18 @@ potrzebne na 7.3.7.
 |---|---|
 | Komputer | HP OmniBook Ultra Laptop 14-kd0xxx, płyta `8EB4`, BIOS F.06 (2026-06-25), Intel Panther Lake |
 | Układ dźwiękowy | 4x TI TAS2783 na liniach SoundWire 1 i 2, Realtek RT712 na linii 3 |
-| Jądro | `7.3.7-2-cachyos` (clang, ThinLTO) |
+| Jądro | `7.3.7-2-cachyos` (pełny test), `7.4.0-6-cachyos` (`verify.sh` przechodzi, głośniki grają); clang, ThinLTO |
 | Przestrzeń użytkownika | alsa-ucm-conf 1.2.16.1, PipeWire 1.6.12, WirePlumber 0.5.19, linux-firmware 20261019, sof-firmware 2026.09.2 |
 | Secure Boot | włączony; lockdown jądra `none`, `CONFIG_MODULE_SIG_FORCE` nieustawione |
 
 Wynik: wszystkie pięć urządzeń SoundWire jest podłączonych, nie ma błędów
 parzystości, istnieje PCM `Speaker` i wyjście w PipeWire, lewa i prawa strona
 są na właściwych miejscach, a każdy z czterech głośników został osobno
-potwierdzony na słuch.
+potwierdzony na słuch. Testy odsłuchowe stron i pojedynczych głośników
+zrobiono na 7.3.7 i nie powtarzano ich na 7.4.
 
 Nie testowano: gniazda słuchawkowego i wyjścia HDMI po zmianie,
-usypiania i wybudzania, BIOS-u innego niż F.06, jądra innego niż
-7.3.7-2-cachyos.
+usypiania i wybudzania, BIOS-u innego niż F.06, jądra LTS 6.18.
 
 ## Objawy na fabrycznym jądrze
 

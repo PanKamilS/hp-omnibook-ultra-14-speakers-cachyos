@@ -1,10 +1,10 @@
-# HP OmniBook Ultra 14 (8EB4): internal speakers on CachyOS 7.3
+# HP OmniBook Ultra 14 (8EB4): internal speakers on CachyOS 7.3 and 7.4
 
 **English** | [Polski](README.pl.md)
 
 Out-of-tree rebuild of three sound modules, plus one UCM file, that makes the
 four internal speakers of the HP OmniBook Ultra Laptop 14-kd0xxx work on a
-CachyOS 7.3 kernel. One script installs everything and one removes it again.
+CachyOS 7.3 or 7.4 kernel. One script installs everything and one removes it again.
 Nothing is replaced: the patched modules go to
 `/lib/modules/<kernel>/updates/`.
 
@@ -21,16 +21,17 @@ on 7.3.7.
 |---|---|
 | Machine | HP OmniBook Ultra Laptop 14-kd0xxx, board `8EB4`, BIOS F.06 (2026-06-25), Intel Panther Lake |
 | Audio hardware | 4x TI TAS2783 on SoundWire links 1 and 2, Realtek RT712 on link 3 |
-| Kernel | `7.3.7-2-cachyos` (clang, ThinLTO) |
+| Kernel | `7.3.7-2-cachyos` (full test), `7.4.0-6-cachyos` (`verify.sh` passes, speakers play); clang, ThinLTO |
 | Userspace | alsa-ucm-conf 1.2.16.1, PipeWire 1.6.12, WirePlumber 0.5.19, linux-firmware 20261019, sof-firmware 2026.09.2 |
 | Secure Boot | enabled; kernel lockdown `none`, `CONFIG_MODULE_SIG_FORCE` not set |
 
 Result: all five SoundWire peripherals attach, no parity errors, a `Speaker`
 PCM and PipeWire sink exist, left and right are on the correct sides, and each
-of the four speakers was confirmed audible on its own.
+of the four speakers was confirmed audible on its own. The left/right and
+per-speaker listening tests were done on 7.3.7 and not repeated on 7.4.
 
 Not tested: headphone jack and HDMI output after the change, suspend/resume,
-any BIOS other than F.06, any kernel other than 7.3.7-2-cachyos.
+any BIOS other than F.06, the 6.18 LTS kernel.
 
 ## Symptoms on a stock kernel
 
