@@ -6,8 +6,9 @@
 #   ./rebuild.sh --build-only                 # build only, no sudo
 #
 # Steps:
-#   1. fetch the sources of exactly this kernel from the CachyOS/linux tag
-#      (cachyos-<version>-<n>), only the files of the modules being rebuilt,
+#   1. find the CachyOS/linux tag this kernel was built from
+#      (cachyos-<version>-<n>; TAG=... overrides) and fetch only the source
+#      files of the modules being rebuilt,
 #   2. apply patches/<module>/*.patch with --fuzz=0 (stops on any conflict),
 #   3. build out of tree (make -C /lib/modules/$KVER/build M=...), with LLVM=1
 #      when the kernel was built with clang,
@@ -26,11 +27,11 @@ BUILD_ONLY=0
 
 [[ -d $KDIR ]] || { echo "No kernel headers at $KDIR (install linux-cachyos-headers)"; exit 1; }
 
-# 7.3.7-2-cachyos -> version 7.3.7, tag cachyos-7.3.7-2
+# 7.3.7-2-cachyos -> version 7.3.7, package release 2
 VER=${KVER%%-*}
 REL=$(echo "$KVER" | sed -E 's/^[0-9.]+-([0-9]+)-.*/\1/')
-TAG=${TAG:-cachyos-$VER-$REL}
-RAW=https://raw.githubusercontent.com/CachyOS/linux/$TAG
+[[ $REL =~ ^[0-9]+$ ]] || { echo "Cannot read version and release from '$KVER'"; exit 1; }
+SRC=https://raw.githubusercontent.com/CachyOS/linux
 
 MK=()
 if grep -q '^CONFIG_CC_IS_CLANG=y' "$KDIR/.config"; then MK+=(LLVM=1); fi
@@ -53,9 +54,50 @@ fetch() { # url file
   echo "Download failed: $1"; return 1
 }
 
+# 0: tag exists, 1: it does not (HTTP 404); stops on anything else, so that a
+# network error is never mistaken for a missing tag
+tag_exists() { # tag
+  local i code
+  for i in 1 2 3 4 5; do
+    code=$(curl -sL -o /dev/null -w '%{http_code}' "$SRC/$1/Makefile") || true
+    case $code in 200) return 0 ;; 404) return 1 ;; esac
+    sleep 2
+  done
+  echo "Cannot check tag $1 (HTTP $code): network problem?" >&2; exit 1
+}
+
+# The number in the tag is _tagrel of the CachyOS PKGBUILD, which can lag behind
+# pkgrel: 7.4.0-6 is built from cachyos-7.4.0-5. Sets TAG.
+find_tag() {
+  local pkg=linux-${KVER#"$VER-$REL-"} pb trel n
+  TAG=cachyos-$VER-$REL
+  tag_exists "$TAG" && return 0
+  echo "== No tag $TAG, looking for the one $pkg $VER-$REL was built from"
+  pb=$(curl -sfL "https://raw.githubusercontent.com/CachyOS/linux-cachyos/master/$pkg/PKGBUILD" || true)
+  # only trust the PKGBUILD when it still describes this very release
+  if grep -q "^_major=${VER%.*}$" <<<"$pb" && grep -q "^_minor=${VER##*.}$" <<<"$pb" \
+     && grep -q "^pkgrel=$REL$" <<<"$pb"; then
+    trel=$(sed -n 's/^_tagrel=\([0-9]\{1,\}\)$/\1/p' <<<"$pb")
+    if [[ -n $trel ]] && tag_exists "cachyos-$VER-$trel"; then
+      TAG=cachyos-$VER-$trel; echo "   $TAG (_tagrel in the PKGBUILD)"; return 0
+    fi
+  fi
+  for ((n = REL - 1; n >= 1; n--)); do
+    if tag_exists "cachyos-$VER-$n"; then
+      TAG=cachyos-$VER-$n; echo "   $TAG (nearest lower tag; not confirmed by the PKGBUILD)"; return 0
+    fi
+  done
+  echo "No tag cachyos-$VER-1 to -$REL in CachyOS/linux (set TAG=... by hand)"; exit 1
+}
+
+mkdir -p "$WORK"
+[[ -w $WORK ]] || { echo "$WORK is not writable (left by a run under sudo?). Remove it: sudo rm -r '$WORK'"; exit 1; }
+[[ -n ${TAG:-} ]] || find_tag
+RAW=$SRC/$TAG
 echo "== Kernel $KVER, sources from tag $TAG ${MK[*]}"
-mkdir -p "$WORK"; fetch "$RAW/Makefile" "$WORK/Makefile.top" || true
-grep -q "^SUBLEVEL = ${VER##*.}$" "$WORK/Makefile.top" 2>/dev/null \
+fetch "$RAW/Makefile" "$WORK/Makefile.top" || true
+top=$(awk '$1=="VERSION"{v=$3} $1=="PATCHLEVEL"{p=$3} $1=="SUBLEVEL"{s=$3} END{print v"."p"."s}' "$WORK/Makefile.top" 2>/dev/null || true)
+[[ $top == "$VER" ]] \
   || { echo "Tag $TAG does not exist or does not match $VER (set TAG=... by hand)"; exit 1; }
 
 BUILT=()

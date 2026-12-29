@@ -164,6 +164,14 @@ Albo najpierw restart (bez głośników), potem `./rebuild.sh` i drugi restart.
 Skrypt zatrzymuje się, gdy łatka przestaje się czysto nakładać; nigdy nie
 nakłada jej z dopasowaniem przybliżonym (fuzz).
 
+Tag źródeł może mieć niższy numer niż pakiet: `7.4.0-6` jest zbudowane z
+`cachyos-7.4.0-5`. `rebuild.sh` odczytuje ten numer z PKGBUILD CachyOS albo
+bierze najbliższy niższy tag i wypisuje, którego używa.
+
+Uruchamiaj skrypt jako zwykły użytkownik, bez `sudo`; sam wywoła `sudo` przy
+instalacji. Jeśli w międzyczasie był użyty `./uninstall.sh`, uruchom
+`./install.sh`, bo razem z modułami zniknął plik UCM.
+
 ## Po aktualizacji alsa-ucm-conf
 
 Gdy pakiet alsa-ucm-conf zacznie dostarczać `sof-soundwire/tas2783.conf`,
@@ -190,11 +198,11 @@ nie należy on do żadnego pakietu.
 |---|---|
 | Głośniki zniknęły po aktualizacji jądra | Moduły były zbudowane dla poprzedniego jądra. Uruchom `./rebuild.sh` i zrestartuj komputer. |
 | `verify.sh`: moduł „resolves to .../kernel/...” | Nakładka nie jest zainstalowana dla tego jądra. Uruchom `./rebuild.sh`. |
-| `rebuild.sh`: „Tag ... does not exist” | Wersja jądra nie odpowiada żadnemu tagowi `CachyOS/linux`. Znajdź tag swojego jądra i podaj go: `TAG=cachyos-x.y.z-n ./rebuild.sh`. |
+| `rebuild.sh`: „No tag ...” albo „Tag ... does not exist” | Nie znaleziono pasującego tagu `CachyOS/linux`. Znajdź tag swojego jądra i podaj go: `TAG=cachyos-x.y.z-n ./rebuild.sh`. |
 | `rebuild.sh`: „Patch ... does not apply” | Źródła jądra się zmieniły. Łatkę trzeba dostosować albo nie jest już potrzebna, bo poprawka trafiła do jądra. Usuń plik łatki, żeby pominąć ten moduł. |
 | Moduły się nie ładują, w logu „Lockdown” albo „Key was rejected” | Lockdown jest aktywny albo podpisy są wymuszane. To repozytorium nie podpisuje modułów. |
 | Brak linii „ACTMCTL quirk”, wzmacniacze `UNATTACHED` | `soundwire-intel` załadował się z innego miejsca (sprawdź `modinfo -n soundwire_intel`) albo nazwa płyty to nie `8EB4`. |
-| `Speaker` jest w `aplay -l`, ale PipeWire pokazuje tylko „Głuche wyjście” | Brakuje pliku UCM. Uruchom `./install-ucm.sh`. |
+| `Speaker` jest w `aplay -l`, ale w PipeWire nie ma wyjścia Speaker | Brakuje pliku UCM. Uruchom `./install-ucm.sh`. |
 | Gra tylko lewa strona | Mapa kanałów jest wyłączona albo `snd-soc-tas2783-sdw` to moduł fabryczny. Sprawdź, czy `cat /sys/module/snd_soc_tas2783_sdw/parameters/hp8eb4_chmap` wypisuje `Y`. |
 | `error playback without fw download` w pętli albo błąd dzielenia w `sdw_compute_params` | Nie wystąpiło na testowanym komputerze. Dwie poprawki są opublikowane w thesofproject/linux#5732; nie ma ich w tym repozytorium. |
 

@@ -153,6 +153,14 @@ KVER=<new release, e.g. 7.3.8-1-cachyos> ./rebuild.sh
 Or reboot first (no speakers), run `./rebuild.sh`, and reboot again. The
 script stops if a patch no longer applies cleanly; it never applies with fuzz.
 
+The source tag can carry a lower number than the package: `7.4.0-6` is built
+from `cachyos-7.4.0-5`. `rebuild.sh` reads the number from the CachyOS
+PKGBUILD, or falls back to the nearest lower tag, and prints the tag it uses.
+
+Run the script as your own user, not with `sudo`; it calls `sudo` itself for
+the install step. If you ran `./uninstall.sh` in between, use `./install.sh`
+instead, because the UCM file is gone as well.
+
 ## After an alsa-ucm-conf update
 
 Once a packaged alsa-ucm-conf ships `sof-soundwire/tas2783.conf`, pacman
@@ -179,11 +187,11 @@ file if no package owns it.
 |---|---|
 | Speakers gone after a kernel update | The modules were built for the previous kernel. Run `./rebuild.sh` and reboot. |
 | `verify.sh`: module "resolves to .../kernel/..." | The override is not installed for this kernel. Run `./rebuild.sh`. |
-| `rebuild.sh`: "Tag ... does not exist" | The kernel release does not map to a `CachyOS/linux` tag. Find the tag for your kernel and pass it as `TAG=cachyos-x.y.z-n ./rebuild.sh`. |
+| `rebuild.sh`: "No tag ..." or "Tag ... does not exist" | No matching `CachyOS/linux` tag was found. Find the tag for your kernel and pass it as `TAG=cachyos-x.y.z-n ./rebuild.sh`. |
 | `rebuild.sh`: "Patch ... does not apply" | The kernel source changed. The patch has to be adapted, or is no longer needed because the fix landed upstream. Remove the patch file to skip that module. |
 | Modules do not load, log says "Lockdown" or "Key was rejected" | Lockdown is active or signatures are enforced. This repository does not sign modules. |
 | No ACTMCTL quirk lines, amplifiers `UNATTACHED` | `soundwire-intel` was loaded from somewhere else (check `modinfo -n soundwire_intel`), or the board name is not `8EB4`. |
-| `Speaker` in `aplay -l` but only "Dummy Output" in PipeWire | The UCM file is missing. Run `./install-ucm.sh`. |
+| `Speaker` in `aplay -l` but no Speaker output in PipeWire | The UCM file is missing. Run `./install-ucm.sh`. |
 | Only the left side plays | The channel map is off or `snd-soc-tas2783-sdw` is the stock module. Check `cat /sys/module/snd_soc_tas2783_sdw/parameters/hp8eb4_chmap` prints `Y`. |
 | `error playback without fw download` in a loop, or a divide error in `sdw_compute_params` | Not seen on the tested machine. Two fixes are posted in thesofproject/linux#5732; they are not included here. |
 
