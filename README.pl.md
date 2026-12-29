@@ -19,7 +19,7 @@ potrzebne na 7.3.7.
 
 | | |
 |---|---|
-| Komputer | HP OmniBook Ultra Laptop 14-kd0xxx, płyta `8EB4`, BIOS F.06 (2026-06-25), Intel Panther Lake |
+| Komputer | HP OmniBook Ultra Laptop 14-kd0xxx, płyta `8EB4`, BIOS F.06 (2026-06-25) z 7.3.7, F.07 (2026-09-29) z 7.4.0; Intel Panther Lake |
 | Układ dźwiękowy | 4x TI TAS2783 na liniach SoundWire 1 i 2, Realtek RT712 na linii 3 |
 | Jądro | `7.3.7-2-cachyos` (pełny test), `7.4.0-6-cachyos` (`verify.sh` przechodzi, głośniki grają); clang, ThinLTO |
 | Przestrzeń użytkownika | alsa-ucm-conf 1.2.16.1, PipeWire 1.6.12, WirePlumber 0.5.19, linux-firmware 20261019, sof-firmware 2026.09.2 |
@@ -32,7 +32,10 @@ potwierdzony na słuch. Testy odsłuchowe stron i pojedynczych głośników
 zrobiono na 7.3.7 i nie powtarzano ich na 7.4.
 
 Nie testowano: gniazda słuchawkowego i wyjścia HDMI po zmianie,
-usypiania i wybudzania, BIOS-u innego niż F.06, jądra LTS 6.18.
+usypiania i wybudzania, innych wersji BIOS-u, jądra LTS 6.18.
+
+BIOS F.07 nadal ustawia błędne wartości `ACTMCTL` (usterka 2), więc łatki są
+potrzebne także na nim.
 
 ## Objawy na fabrycznym jądrze
 
@@ -205,6 +208,23 @@ nie należy on do żadnego pakietu.
 | `Speaker` jest w `aplay -l`, ale w PipeWire nie ma wyjścia Speaker | Brakuje pliku UCM. Uruchom `./install-ucm.sh`. |
 | Gra tylko lewa strona | Mapa kanałów jest wyłączona albo `snd-soc-tas2783-sdw` to moduł fabryczny. Sprawdź, czy `cat /sys/module/snd_soc_tas2783_sdw/parameters/hp8eb4_chmap` wypisuje `Y`. |
 | `error playback without fw download` w pętli albo błąd dzielenia w `sdw_compute_params` | Nie wystąpiło na testowanym komputerze. Dwie poprawki są opublikowane w thesofproject/linux#5732; nie ma ich w tym repozytorium. |
+
+## Poza dźwiękiem: panika przy wyłączaniu
+
+Na tym samym laptopie jądro 7.4.0-6 potrafi spanikować na samym końcu
+wyłączania: ekran gaśnie, Caps Lock miga, a komputer nie gaśnie. Nie powodują
+tego moduły głośników. Wszystkie cztery próby z wyładowanym lub zablokowanym
+sterownikiem `issei_heci` były czyste, a obie próby z załadowanym skończyły się
+paniką. Przyczyna nie jest potwierdzona, zobacz
+[CachyOS/linux-cachyos#1296](https://github.com/CachyOS/linux-cachyos/issues/1296).
+
+Obejście (`install.sh` go nie stosuje), potem restart:
+
+```sh
+echo "blacklist issei_heci" | sudo tee /etc/modprobe.d/issei-shutdown-panic.conf
+```
+
+Usuń ten plik, gdy wyjdzie poprawione jądro.
 
 ## Układ głośników
 

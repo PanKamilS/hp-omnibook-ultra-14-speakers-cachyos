@@ -19,7 +19,7 @@ on 7.3.7.
 
 | | |
 |---|---|
-| Machine | HP OmniBook Ultra Laptop 14-kd0xxx, board `8EB4`, BIOS F.06 (2026-06-25), Intel Panther Lake |
+| Machine | HP OmniBook Ultra Laptop 14-kd0xxx, board `8EB4`, BIOS F.06 (2026-06-25) with 7.3.7, F.07 (2026-09-29) with 7.4.0; Intel Panther Lake |
 | Audio hardware | 4x TI TAS2783 on SoundWire links 1 and 2, Realtek RT712 on link 3 |
 | Kernel | `7.3.7-2-cachyos` (full test), `7.4.0-6-cachyos` (`verify.sh` passes, speakers play); clang, ThinLTO |
 | Userspace | alsa-ucm-conf 1.2.16.1, PipeWire 1.6.12, WirePlumber 0.5.19, linux-firmware 20261019, sof-firmware 2026.09.2 |
@@ -31,7 +31,10 @@ of the four speakers was confirmed audible on its own. The left/right and
 per-speaker listening tests were done on 7.3.7 and not repeated on 7.4.
 
 Not tested: headphone jack and HDMI output after the change, suspend/resume,
-any BIOS other than F.06, the 6.18 LTS kernel.
+other BIOS versions, the 6.18 LTS kernel.
+
+BIOS F.07 still sets the wrong `ACTMCTL` values (defect 2), so the patches are
+needed there too.
 
 ## Symptoms on a stock kernel
 
@@ -195,6 +198,23 @@ file if no package owns it.
 | `Speaker` in `aplay -l` but no Speaker output in PipeWire | The UCM file is missing. Run `./install-ucm.sh`. |
 | Only the left side plays | The channel map is off or `snd-soc-tas2783-sdw` is the stock module. Check `cat /sys/module/snd_soc_tas2783_sdw/parameters/hp8eb4_chmap` prints `Y`. |
 | `error playback without fw download` in a loop, or a divide error in `sdw_compute_params` | Not seen on the tested machine. Two fixes are posted in thesofproject/linux#5732; they are not included here. |
+
+## Not audio: panic at power-off
+
+On the same laptop, kernel 7.4.0-6 can panic at the very end of a power-off:
+the screen goes black, Caps Lock blinks and the machine stays on. This is not
+caused by the speaker modules. Power-off was clean in all four tries with the
+`issei_heci` driver unloaded or blacklisted, and panicked in both tries with it
+loaded. The root cause is not confirmed; see
+[CachyOS/linux-cachyos#1296](https://github.com/CachyOS/linux-cachyos/issues/1296).
+
+Workaround (not applied by `install.sh`), then reboot:
+
+```sh
+echo "blacklist issei_heci" | sudo tee /etc/modprobe.d/issei-shutdown-panic.conf
+```
+
+Remove that file once a fixed kernel is out.
 
 ## Speaker layout
 
